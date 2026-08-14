@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0A0F">
+<meta name="description" content="SyncFit — train together, progress individually.">
+<title>SyncFit</title>
+<style>
+  :root{
+    --bg:#0A0A0F; --surface:#12121A; --surface-high:#1A1A26; --border:#26263A;
+    --accent:#8B5CF6; --accent-strong:#7C3AED; --accent-soft:rgba(139,92,246,.2);
+    --text:#F5F5F7; --text-2:#A0A0B0; --text-3:#5A5A6E;
+    --success:#34D399; --warning:#FBBF24; --error:#E5484D;
+    --radius:14px; --radius-lg:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    background:#050508;color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  #app{
+    max-width:480px;margin:0 auto;height:100vh;height:100dvh;
+    background:var(--bg);display:flex;flex-direction:column;position:relative;
+    box-shadow:0 0 60px rgba(0,0,0,.6);overflow:hidden;
+  }
+  .screen{display:none;flex:1;flex-direction:column;min-height:0}
+  .screen.active{display:flex}
+  .scroll{flex:1;overflow-y:auto;padding:24px;-webkit-overflow-scrolling:touch}
+  .center{display:flex;flex-direction:column;text-align:center}
+  .grow{flex:1}
+  .h2{font-size:22px;font-weight:700;letter-spacing:-.3px}
+  .display{font-size:34px;font-weight:800;letter-spacing:-.5px}
+  .muted{color:var(--text-2)} .sm{font-size:12.5px}
+  .tagline{color:var(--accent);font-weight:600;margin:6px 0 14px;font-size:15px}
+  .desc{color:var(--text-2);font-size:15px;line-height:1.5;margin-bottom:8px}
+  .note{color:var(--text-3);font-size:12.5px;margin:14px 2px;line-height:1.4}
+  .logo{width:68px;height:68px;border-radius:20px;background:var(--accent-soft);
+    display:flex;align-items:center;justify-content:center;margin:0 auto 18px}
+  .logo svg{width:38px;height:38px;fill:var(--accent)}
+  .back{background:none;border:none;color:var(--text-2);font-size:14px;cursor:pointer;
+    padding:0 0 16px;align-self:flex-start}
+
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+    padding:14px 16px;border-radius:var(--radius);border:none;font-size:16px;font-weight:600;
+    cursor:pointer;transition:transform .06s ease}
+  .btn:active{transform:scale(.98)}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-secondary{background:transparent;color:var(--text);border:1px solid var(--border)}
+  .link{background:none;border:none;color:var(--accent);font-size:14px;cursor:pointer;
+    padding:10px;margin-top:4px}
+
+  .field{margin-bottom:16px;text-align:left}
+  .field label{display:block;font-size:11.5px;font-weight:600;letter-spacing:.7px;
+    color:var(--text-2);text-transform:uppercase;margin-bottom:6px}
+  .field input{width:100%;padding:13px 14px;border-radius:var(--radius);
+    border:1px solid var(--border);background:var(--surface-high);color:var(--text);
+    font-size:15px;outline:none}
+  .field input:focus{border-color:var(--accent)}
+  .field .err{color:var(--error);font-size:13px;margin-top:6px;display:none}
+  .field.invalid .err{display:block}
+  .field.invalid input{border-color:var(--error)}
+
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);
+    padding:16px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+  .section-h{font-size:16px;font-weight:600;margin:20px 0 10px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .row{display:flex;align-items:center;gap:12px}
+  .col{display:flex;flex-direction:column;gap:2px;text-align:left}
+  .row-between{display:flex;align-items:center;justify-content:space-between}
+  .tile{width:40px;height:40px;flex:none;border-radius:12px;background:var(--accent-soft);
+    display:flex;align-items:center;justify-content:center}
+  .tile svg{width:20px;height:20px;fill:var(--accent)}
+  .chev{color:var(--text-3);font-size:20px;margin-left:auto}
+  .stat{font-size:17px;font-weight:700;margin-top:6px}
+  .avatar{width:42px;height:42px;border-radius:50%;background:var(--accent-soft);
+    color:var(--accent);display:flex;align-items:center;justify-content:center;
+    font-weight:700;flex:none}
+  .avatar.lg{width:56px;height:56px;font-size:20px}
+
+  .empty{text-align:center;padding:48px 20px;color:var(--text-2)}
+  .empty-ic{width:56px;height:56px;border-radius:16px;background:var(--surface-high);
+    display:flex;align-items:center;justify-content:center;margin:0 auto 14px}
+  .empty-ic svg{width:26px;height:26px;fill:var(--text-3)}
+  .empty b{display:block;color:var(--text);font-size:16px;margin-bottom:6px}
+  .empty span{font-size:14px;line-height:1.5}
+
+  .list{padding:4px 0}
+  .list-item{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;
+    color:var(--text);font-size:15px;cursor:pointer}
+  .list-item:active{background:var(--surface-high)}
+
+  .bar{height:8px;background:var(--surface-high);border-radius:999px;overflow:hidden}
+  .bar>i{display:block;height:100%;width:0;background:var(--accent);border-radius:999px}
+
+  #shell-main{flex:1;overflow-y:auto;padding:20px;-webkit-overflow-scrolling:touch}
+  .view{display:none}.view.active{display:block}
+
+  #preview-banner{display:none;background:rgba(251,191,36,.15);color:var(--warning);
+    text-align:center;font-size:12px;padding:6px 12px;flex:none}
+  #screen-shell.preview #preview-banner{display:block}
+
+  #bottom-nav{display:flex;border-top:1px solid var(--border);background:var(--surface);
+    padding-bottom:env(safe-area-inset-bottom);flex:none}
+  .nav-btn{flex:1;background:none;border:none;color:var(--text-3);padding:10px 0 12px;
+    display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;cursor:pointer}
+  .nav-btn svg{width:22px;height:22px;fill:currentColor}
+  .nav-btn.active{color:var(--accent)}
+
+  #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(20px);
+    background:var(--surface-high);color:var(--text);border:1px solid var(--border);
+    padding:11px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;
+    transition:.3s;z-index:50;max-width:88%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- WELCOME -->
+  <section id="screen-welcome" class="screen active">
+    <div class="scroll center">
+      <div class="grow"></div>
+      <div class="logo">
+        <svg viewBox="0 0 24 24"><path d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66l.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"/></svg>
+      </div>
+      <h1 class="display">SyncFit</h1>
+      <p class="tagline">Train together. Progress individually.</p>
+      <p class="desc">Train with friends in real time — each of you gets a workout matched to your own level and pace. No video required.</p>
+      <div class="grow"></div>
+      <button class="btn btn-primary" onclick="go('screen-signup')">Get started</button>
+      <div style="height:10px"></div>
+      <button class="btn btn-secondary" onclick="go('screen-login')">I already have an account</button>
+      <button class="link" onclick="enterPreview()">Just preview the app →</button>
+    </div>
+  </section>
+
+  <!-- LOGIN -->
+  <section id="screen-login" class="screen">
+    <div class="scroll">
+      <button class="back" onclick="go('screen-welcome')">← Back</button>
+      <h2 class="h2" style="margin-bottom:22px">Welcome back</h2>
+      <form id="form-login" novalidate>
+        <div class="field" id="f-login-email">
+          <label>Email</label>
+          <input type="email" id="login-email" placeholder="you@example.com" autocomplete="email">
+          <div class="err">Enter a valid email address.</div>
+        </div>
+        <div class="field" id="f-login-pass">
+          <label>Password</label>
+          <input type="password" id="login-pass" placeholder="••••••••" autocomplete="current-password">
+          <div class="err">Password must be at least 8 characters.</div>
+        </div>
+        <button type="submit" class="btn btn-primary">Sign in</button>
+      </form>
+      <p class="note">Phase 1 demo — there is no real account system yet. Signing in enters <b>Preview Mode</b>; nothing is stored.</p>
+      <button class="link" onclick="go('screen-signup')">Don't have an account? Sign up</button>
+    </div>
+  </section>
+
+  <!-- SIGNUP -->
+  <section id="screen-signup" class="screen">
+    <div class="scroll">
+      <button class="back" onclick="go('screen-welcome')">← Back</button>
+      <h2 class="h2" style="margin-bottom:22px">Create your account</h2>
+      <form id="form-signup" novalidate>
+        <div class="field" id="f-signup-name">
+          <label>Name</label>
+          <input type="text" id="signup-name" placeholder="Your name" autocomplete="name">
+          <div class="err">Please enter your name.</div>
+        </div>
+        <div class="field" id="f-signup-email">
+          <label>Email</label>
+          <input type="email" id="signup-email" placeholder="you@example.com" autocomplete="email">
+          <div class="err">Enter a valid email address.</div>
+        </div>
+        <div class="field" id="f-signup-pass">
+          <label>Password</label>
+          <input type="password" id="signup-pass" placeholder="••••••••" autocomplete="new-password">
+          <div class="err">Password must be at least 8 characters.</div>
+        </div>
+        <button type="submit" class="btn btn-primary">Create account</button>
+      </form>
+      <p class="note">Phase 1 demo — no real account is created. You'll enter <b>Preview Mode</b>.</p>
+      <button class="link" onclick="go('screen-login')">Already have an account? Sign in</button>
+    </div>
+  </section>
+
+  <!-- AUTHENTICATED SHELL -->
+  <section id="screen-shell" class="screen">
+    <div id="preview-banner">Preview Mode — UI demo only · Not signed in</div>
+    <main id="shell-main">
+
+      <!-- HOME -->
+      <div id="view-home" class="view active">
+        <div class="row-between" style="margin-bottom:20px">
+          <div><div class="muted sm">Welcome</div><div class="h2">Ready to train</div></div>
+          <div class="avatar">?</div>
+        </div>
+        <div class="grid2">
+          <div class="card"><div class="muted sm">Streak</div><div class="stat">0 days</div></div>
+          <div class="card"><div class="muted sm">This week</div><div class="stat">0 workouts</div></div>
+        </div>
+        <div class="section-h">Next workout</div>
+        <div class="card">
+          <div class="row">
+            <div class="tile"><svg viewBox="0 0 24 24"><path d="M20.57 14.86L22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29z"/></svg></div>
+            <div class="col"><b>Next workout</b><span class="muted sm">Personalized to your level</span></div>
+          </div>
+          <button class="btn btn-primary" data-phase="5" style="margin-top:14px">Generate workout</button>
+        </div>
+        <div class="section-h">Group workout</div>
+        <div class="card row" data-phase="7" style="cursor:pointer">
+          <div class="tile"><svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg></div>
+          <div class="col grow" style="flex:1"><b>Train with friends</b><span class="muted sm">Create or join a room</span></div>
+          <span class="chev">›</span>
+        </div>
+        <div class="section-h">Weekly progress</div>
+        <div class="card">
+          <div class="row-between" style="margin-bottom:10px"><span class="muted">Consistency</span><b>0%</b></div>
+          <div class="bar"><i></i></div>
+        </div>
+        <div style="height:24px"></div>
+      </div>
+
+      <!-- WORKOUTS -->
+      <div id="view-workouts" class="view">
+        <div class="h2" style="margin-bottom:20px">Workouts</div>
+        <div class="empty">
+          <div class="empty-ic"><svg viewBox="0 0 24 24"><path d="M20.57 14.86L22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29z"/></svg></div>
+          <b>No workouts yet</b>
+          <span>Your AI-generated workout library will appear here (Phase 5).</span>
+        </div>
+      </div>
+
+      <!-- PROGRESS -->
+      <div id="view-progress" class="view">
+        <div class="h2" style="margin-bottom:20px">Progress</div>
+        <div class="empty">
+          <div class="empty-ic"><svg viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg></div>
+          <b>No progress yet</b>
+          <span>Streaks, personal records and trends show up after your first workout (Phase 11).</span>
+        </div>
+      </div>
+
+      <!-- PROFILE -->
+      <div id="view-profile" class="view">
+        <div class="h2" style="margin-bottom:20px">Profile</div>
+        <div class="card row" style="margin-bottom:20px">
+          <div class="avatar lg">?</div>
+          <div class="col"><b>Profile</b><span class="muted sm">Edit profile &amp; settings</span></div>
+        </div>
+        <div class="section-h">Settings</div>
+        <div class="card list">
+          <div class="list-item" data-soon><span>Notifications</span><span class="chev">›</span></div>
+          <div class="list-item" data-soon><span>Privacy &amp; safety</span><span class="chev">›</span></div>
+          <div class="list-item" data-soon><span>Delete account</span><span class="chev">›</span></div>
+        </div>
+        <button class="btn btn-secondary" onclick="signOut()" style="margin-top:20px">Sign out</button>
+        <div style="height:24px"></div>
+      </div>
+
+    </main>
+    <nav id="bottom-nav">
+      <button class="nav-btn active" data-view="home"><svg viewBox="0 0 24 24"><path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3z"/></svg><span>Home</span></button>
+      <button class="nav-btn" data-view="workouts"><svg viewBox="0 0 24 24"><path d="M20.57 14.86L22 13.43 20.57 12 17 15.57 8.43 7 12 3.43 10.57 2 9.14 3.43 7.71 2 5.57 4.14 4.14 2.71 2.71 4.14l1.43 1.43L2 7.71l1.43 1.43L2 10.57 3.43 12 7 8.43 15.57 17 12 20.57 13.43 22l1.43-1.43L16.29 22l2.14-2.14 1.43 1.43 1.43-1.43-1.43-1.43L22 16.29z"/></svg><span>Workouts</span></button>
+      <button class="nav-btn" data-view="progress"><svg viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg><span>Progress</span></button>
+      <button class="nav-btn" data-view="profile"><svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg><span>Profile</span></button>
+    </nav>
+  </section>
+
+</div>
+<div id="toast"></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  const state = { name: '' };
+  const screens = ['screen-welcome','screen-login','screen-signup','screen-shell'];
+
+  function go(id){
+    screens.forEach(s => $(s).classList.toggle('active', s === id));
+    const shell = $('screen-shell');
+    if (id !== 'screen-shell') shell.classList.remove('preview');
+  }
+
+  function enterPreview(name){
+    if (name) state.name = name;
+    $('screen-shell').classList.add('preview');
+    go('screen-shell');
+    toast('Entered Preview Mode — demo only, no account created.');
+  }
+
+  function signOut(){
+    $('screen-shell').classList.remove('preview');
+    go('screen-welcome');
+    toast('Signed out of Preview Mode.');
+  }
+
+  // Bottom navigation
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.nav-btn').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      const v = b.dataset.view;
+      document.querySelectorAll('.view').forEach(x =>
+        x.classList.toggle('active', x.id === 'view-' + v));
+      $('shell-main').scrollTop = 0;
+    });
+  });
+
+  // Local form validation (UI-only — no backend)
+  const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
+  const setInvalid = (id, bad) => { $(id).classList.toggle('invalid', bad); return !bad; };
+
+  $('form-login').addEventListener('submit', e => {
+    e.preventDefault();
+    const okE = setInvalid('f-login-email', !validEmail($('login-email').value.trim()));
+    const okP = setInvalid('f-login-pass', $('login-pass').value.length < 8);
+    if (okE && okP) enterPreview();
+  });
+
+  $('form-signup').addEventListener('submit', e => {
+    e.preventDefault();
+    const okN = setInvalid('f-signup-name', $('signup-name').value.trim().length === 0);
+    const okE = setInvalid('f-signup-email', !validEmail($('signup-email').value.trim()));
+    const okP = setInvalid('f-signup-pass', $('signup-pass').value.length < 8);
+    if (okN && okE && okP) enterPreview($('signup-name').value.trim());
+  });
+
+  // Honest placeholders for later-phase features
+  document.querySelectorAll('[data-phase]').forEach(el =>
+    el.addEventListener('click', () =>
+      toast('This feature arrives in Phase ' + el.dataset.phase + '.')));
+  document.querySelectorAll('[data-soon]').forEach(el =>
+    el.addEventListener('click', () => toast('This setting arrives in a later phase.')));
+
+  // Toast
+  let toastTimer;
+  function toast(msg){
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  // Web app manifest (PWA-ready), injected so the file stays self-contained
+  (function(){
+    const manifest = {
+      name: 'SyncFit', short_name: 'SyncFit',
+      description: 'Train together. Progress individually.',
+      start_url: '.', display: 'standalone',
+      background_color: '#0A0A0F', theme_color: '#8B5CF6'
+    };
+    const blob = new Blob([JSON.stringify(manifest)], {type:'application/manifest+json'});
+    const link = document.createElement('link');
+    link.rel = 'manifest'; link.href = URL.createObjectURL(blob);
+    document.head.appendChild(link);
+  })();
+</script>
+</body>
+</html>
